@@ -47,3 +47,17 @@ for (const rate of [44100,48000]) {
   assert.ok(t.time-start>=640000 && t.time-start<640000+rate)
   console.log('Continuous through 1:00 and live speed change passed')
 }
+
+import {mergeStudy} from './web/study.mjs'
+const entry={id:'a',kind:'loop',name:'Intro',start:0,end:500000,speed:75,bpm:120,click:true,level:30}
+const study={version:1,recording:'demo',items:[entry]}
+const merge=(doc,existing=[])=>mergeStudy(doc,'demo',2000000,existing)
+assert.deepEqual(merge(study),[entry])
+assert.deepEqual(merge(study,[entry]),[entry])
+assert.throws(()=>merge({...study,recording:'other'}))
+assert.throws(()=>merge({...study,version:2}))
+assert.throws(()=>merge(study,[{...entry,speed:90}]))
+for(const change of [{speed:0},{start:-1},{end:1},{end:3000000},{kind:'other'},{id:''}]){
+  assert.throws(()=>merge({...study,items:[{...entry,...change}]}))
+}
+console.log('Study validation and duplicate handling passed')
