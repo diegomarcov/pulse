@@ -4,3 +4,33 @@ node_modules/
 *.mp3
 *.flac
 *.m4a
+
+# Private notes, agent instructions and local configuration
+.local/
+.notes/
+AGENTS.md
+*.local.md
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.DS_Store
+.idea/
+.vscode/
+*.log
+test-results/
+playwright-report/
+
+# Recordings, separated stems and exported practice data
+recordings/
+stems/
+*.aif
+*.aiff
+*.aac
+*.ogg
+*.opus
+*.wma
+*.webm
+*.mp4
+*.pulse.json
