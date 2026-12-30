@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,"><title>Pulse · Practice player</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f6f4eb;background:#101316;font:16px system-ui;font-variant-numeric:tabular-nums}
+main{width:min(660px,94%);margin:4vh auto}
+header,section,.row,.times{display:flex;align-items:center;gap:12px;justify-content:space-between}
+header{margin-bottom:22px;font-size:21px;letter-spacing:-.7px}
+strong:before{content:"";display:inline-block;width:17px;height:17px;border:4px solid #ffc16b;border-right-color:transparent;border-radius:50%;vertical-align:-4px;margin-right:10px}
+button,input{font:inherit;color:inherit;accent-color:#ffc16b;min-width:0}
+button{border:1px solid #42494f;background:#2c3237;border-radius:9px;min-height:44px;padding:8px 14px;cursor:pointer;font-weight:600}
+button:hover{border-color:#ffc16b}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.55}
+#open,#demo{font-size:14px}
+article{background:#1b2024;border:1px solid #33393e;border-radius:16px;padding:20px}
+h1{font-size:21px;margin:0 0 6px;overflow-wrap:anywhere}
+small,.times,p{color:#acb5bd;font-size:14px}
+canvas{display:block;width:100%;height:100px;margin:20px 0 8px;cursor:crosshair;touch-action:none}
+.times{font:14px monospace}
+section{padding:18px 0;border-bottom:1px solid #34393e}
+section:last-child{border:0;padding-bottom:0}
+input[type=number]{background:#121618;border:1px solid #40474c;border-radius:7px;padding:10px 4px;width:95px;text-align:center}
+input[type=range]{flex:1;width:100%;height:30px}
+input[type=checkbox]{width:19px;height:19px;vertical-align:middle}
+label{white-space:nowrap}
+#play{background:#ffc16b;color:#171510;flex:1;height:52px;font-size:18px}
+output,#now{color:#ffc16b;font-weight:650}
+output{min-width:52px;text-align:right}
+p{line-height:1.55;margin:14px 4px}
+@media(max-width:510px){article{padding:12px}button{padding:7px 10px}.row,section,header{gap:6px}input[type=number]{width:75px}header{font-size:18px}main{margin:14px auto}#bpm{width:55px}}
+</style></head>
+<body><main>
+<header><strong>Pulse</strong><div class="row"><button id="demo">Demo</button><button id="open">Open file</button><input id="file" type="file" accept="audio/*" hidden></div></header>
+<article>
+<h1 id="title">Practice loop</h1>
+<small id="status" role="status">Loading engine…</small>
+<canvas aria-label="Song waveform. Tap to seek." id="wave"></canvas>
+<div class="times"><span id="now">0:00.00</span><span id="duration"></span></div>
+<section>
+<div class="row"><button id="setA">Set A</button><input aria-label="Start in seconds" id="a" type="number" step=".01" min="0"></div>
+<div class="row"><input aria-label="End in seconds" id="b" type="number" step=".01" min="0"><button id="setB">Set B</button></div>
+</section>
+<section><button id="restart">↤ A</button><button id="play" disabled>▶ Play</button><button id="reset">Reset A/B</button></section>
+<section><label for="speed">Speed</label><button id="minus">−</button><input type="range" id="speed" min="50" max="100" value="75"><button id="plus">+</button><output id="percent">75%</output></section>
+<section><label><input id="click" type="checkbox" checked> Click</label><input aria-label="Original BPM" id="bpm" type="number" min="30" max="300" value="120"><label for="bpm">BPM</label><output id="actual">→ 90</output><input type="range" aria-label="Click volume" id="level" value="30"></section>
+</article>
+<p>A and B are in seconds. Tap the waveform to seek. Set A marks the start. Set B repeats the phrase. Reset A/B keeps playing from here. The click starts on A and accents every fourth beat.</p>
+<p>Blood 0.0.28 · Local audio only · Full song or A/B loop</p>
+</main><script type="module" src="player.js"></script></body></html>

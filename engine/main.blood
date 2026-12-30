@@ -1,0 +1,93 @@
+namespace engine
+
+// Round from the origin each time so fractional beats never accumulate error.
+@export("beat_frame")
+pub fn beat_frame(beat: u32, rate: u32, bpm: u32, speed: u32) -> u32 {
+    let d = bpm.to_u64() * speed.to_u64()
+    ((beat.to_u64() * rate.to_u64() * 6000 + d / 2) / d).to_u32()
+}
+
+test "beat positions at 75 percent" {
+    assert beat_frame(4, 48000, 120, 75) == 128000
+    assert beat_frame(400, 48000, 120, 75) == 12800000
+}
+
+// Stereo waveform similarity overlap-add. Find one common shift for both
+// channels. Score a sparse set of samples, then blend at full resolution.
+priv fn align(src: [f32], dst: [f32], pos: u64, target: u64, hop: u64) -> u64 {
+    let n = src.len() / 2
+    let m = dst.len() / 2
+    let radius = hop / 2
+    let lo = if target > radius { target - radius } else { 0 }
+    let hi = std.num.min(target + radius, n - 2 * hop)
+    let best = std.num.min(target, hi)
+    let score: f32 = -2.0
+    let step = std.num.max(1, hop / 96)
+    for k in lo..=hi {
+        let dot: f32 = 0.0
+        let energy: f32 = 0.00000001
+        let j: u64 = 0
+        while j < hop {
+            let a = src[k + j]
+            let b = dst[pos + j]
+            let c = src[n + k + j]
+            let d = dst[m + pos + j]
+            dot += a * b + c * d
+            energy += a * a + b * b + c * c + d * d
+            j += step
+        }
+        let distance = (k.to_f32() - target.to_f32()) / hop.to_f32()
+        let quality = 2.0 * dot / energy - 0.06 * distance * distance
+        if quality > score {
+            score = quality
+            best = k
+        }
+    }
+    best
+}
+
+// One 20 ms output block and one block of overlap per stereo channel.
+// The caller supplies three hops of source, centered on the target grain.
+@export("stretch")
+pub fn stretch(src: [f32], mut dst: [f32], target: u32, mode: u32) -> u32 {
+    let hop = dst.len() / 4
+    if hop == 0 || src.len() != 6 * hop || target.to_u64() > hop { return 0 }
+    if mode != 0 {
+        for ch in 0..2 {
+            for j in 0..hop {
+                let idx = ch * 2 * hop + j
+                dst[idx] = dst[idx + hop]
+            }
+        }
+    }
+    let k = if mode == 2 { align(src, dst, 0, target.to_u64(), hop) } else { target.to_u64() }
+    for ch in 0..2 {
+        for j in 0..2 * hop {
+            let w: f32 = if mode == 0 || j >= hop { 1.0 } else { j.to_f32() / hop.to_f32() }
+            let idx = ch * 2 * hop + j
+            dst[idx] = dst[idx] * (1.0 - w) + src[ch * 3 * hop + k + j] * w
+        }
+    }
+    hop.to_u32()
+}
+
+// Precompute both click sounds once per audio context.
+@export("click_track")
+pub fn click_track(mut dst: [f32], rate: u32) {
+    let hop = dst.len() / 2
+    for i in 0..hop {
+        let env = 1.0 - i.to_f32() / hop.to_f32()
+        let phase = 6.2831853 * i.to_f32() / rate.to_f32()
+        dst[i] = std.f32.sin(phase * 1500.0) * env * env
+        dst[hop + i] = std.f32.sin(phase * 1000.0) * env * env
+    }
+}
+
+test "stretch preserves constant signal through overlap" {
+    let source = Vec.filled<f32>(960, 0.25)
+    let out = Vec.filled<f32>(640, 0.0)
+    assert stretch(source, mut out.items.slice_mut(0, 640), 0, 0) == 160
+    assert stretch(source, mut out.items.slice_mut(0, 640), 80, 2) == 160
+    assert out[100] == 0.25
+    assert out[420] == 0.25
+}
